@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for working in this repository: a port of less, the pager, to OpenVMS (IA64 and x86-64)
+Guidance for working in this repository: a port of less, the pager, to OpenVMS (IA64, x86-64 and Alpha)
 that stores only our deltas over the upstream release tarball. Read README.md first; it
 describes the workflow and design. This file covers the rules and the pitfalls.
 
@@ -23,11 +23,54 @@ describes the workflow and design. This file covers the rules and the pitfalls.
   `tools/nodes.conf`.
 - Keep `docs/TESTING.md` and the README status table in step with test results.
 
+## Alpha
+
+- `build.sh`/`test.sh`/`kit.sh`/`installcheck.sh` use `vms.sh batch` there (interactive ssh
+  output is unreliable; a batch job starts in the login directory, so each job sets default
+  to the work directory). `vms.sh` is vms-grep's (it retries a command that never started).
+- DCL: compare architecture names with `.EQS.`, never `.EQ.` (integer compare: every name
+  equals every other). `build.com` upper-cases `F$GETSYI("ARCH_NAME")` and accepts ALPHA.
+- The AXPVMS kit has its own README (`README_AXPVMS.VMS`, copied over README.VMS by
+  `make_kit.com`). Patch level 2 (710-vms2, PCSI V7.10-0E2) is the Alpha kit; the x86-64 and
+  IA64 kits stay on 1.
+- Floating point: `ccflags.txt` already has `/FLOAT=IEEE_FLOAT/IEEE_MODE=DENORM_RESULTS`
+  for every architecture (less does no floating-point work).
+- Configuration: the Alpha uses the shared IA64-derived `defines.h`, justified by replaying
+  configure's 81 test programs on the node (0 differences) and a run-time probe; see the
+  Alpha note in `overlay/vms/config/vms-manual.site`. The replay recipe: run the real
+  configure on the host against `cache/vmscc-memo/ia64` with a copy of `tools/vmscc` that
+  answers only from the memo and saves each program (it must reproduce
+  `configure-ia64.cache` exactly and report no misses; use `vms-manual.site` without its
+  `<termcap.h>` entry, which the memo predates), upload the programs with `vms.sh putdir`, and
+  compile or link each in one batch job with the contents of `ccflags.txt`.
+- Terminal: `vms_tty.c` (SYS$QIOW on the terminal channel, IOSB of 8 bytes) and
+  `vms_termcap.c` (SYS$GETDVI) have nothing IA64- or x86-specific; the LIB$INITIALIZE
+  psect in `vms_crtl_init.c` works on Alpha (the DECC$ features take effect: Unix names and
+  argument case). The interactive pager cannot be driven from a batch job, so on Alpha only
+  non-interactive behaviour is tested (output is not a terminal, so less copies its input,
+  and `-N`, `-p` and `+/pat` have no visible effect then; `-F`, `-V`, LESSOPEN,
+  `--lesskey-src` (also its error message) and a 2540-line file compared with DIFFERENCES
+  work).
+- Alpha-only compiler messages: five `%CC-I-QUESTCOMPARE` (informational, none on IA64/x86-64):
+  `line.c` 765/766 and `output.c` (lstrtoul) and `xbuf.c` from less's substitute `ckd_add`/
+  `ckd_mul` macros (`signed_expr` of an unsigned type compares with 0), and `line.c` 1840
+  (`n <= 0` on a `size_t`). Checked at run time (2026-11-15): `help_ckd_add`/`help_ckd_mul` taken
+  from xbuf.c with the same qualifiers gave the right result and overflow flag on the Alpha for
+  int, long, unsigned, unsigned long, size_t (all 32 bits, overflow at 2^32 detected) and long long
+  (overflow at 2^63), and `signed_expr` is true for int, long and long long and false for the
+  unsigned types.
+- `time_t` is unsigned 32-bit on VMS. less uses it only through `get_time()` (`time()`),
+  stored in `time_type` and compared with a start time plus a positive interval
+  (`forwback.c`, `jump.c`, `command.c`, `linenum.c`, `os.c`); nothing subtracts times or
+  tests for a negative value, so no change was needed.
+- No lesskey or lessecho image is built, so there is no lesskey to test; less parses lesskey
+  source files itself.
+
 ## Commands
 
 ```sh
 tools/prepare.sh                        # always first after changing patches/overlay
-tools/build.sh <ia64|x86> [ALL|CLEAN] [KEEP_GOING]
+tools/build.sh <ia64|x86|alpha> [ALL|CLEAN] [KEEP_GOING]
 tools/test.sh <node>                    # smoke test (non-interactive)
 tools/ttytest.sh <node>                 # interactive test over an ssh pty (needs pexpect, pyte)
 tools/vms.sh <node> dcl '<cmd>' ...     # run DCL; also run/batch/put/get

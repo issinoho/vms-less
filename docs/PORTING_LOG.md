@@ -57,3 +57,13 @@ One entry per build or run problem, newest last. Triage codes:
 | S | `v` did nothing visible | The default LESSEDIT gave `EDIT +1 file`; DCL's EDIT takes no `+line` | Patch 0005: `%E %g` on VMS |
 | S | `v`: EDIT "Error parsing \[.dir\]x.c" | less quotes names for a Unix shell; DCL keeps the backslashes | Patch 0006: no shell quoting on VMS |
 | – | LESSOPEN | `popen()` of a DCL command works (`DEFINE LESSOPEN "|SEARCH %s define"`) | none |
+
+## 2026-11-15: Alpha (V8.4-2L2, VSI C V7.4-002; batch jobs only)
+
+Built, smoke tested (8/8) and kitted (`ISSINOHO AXPVMS LESS V7.10-0E2`) without source changes.
+
+| Code | Problem | Root cause | Fix |
+|------|---------|------------|-----|
+| P | Is the IA64 `defines.h` right for Alpha? | No full configure run on the node | The host configure against the IA64 memo (reproduced `configure-ia64.cache` exactly) recorded 81 test programs; all 81 replayed on the node with `ccflags.txt` gave the same verdicts; a run-time probe agreed (see `vms-manual.site`) |
+| T | Five `%CC-I-QUESTCOMPARE` only on Alpha | Unsigned `size_t`/`ckd_*` operands compared with 0 (VSI C 7.4 reports it, the others do not) | None needed; `help_ckd_add`/`help_ckd_mul` probed at run time |
+| S | `ttytest.sh` needs an interactive login | The Alpha node accepts batch jobs only | Non-interactive tests only; interactive untested |

@@ -12,3 +12,24 @@ ac_cv_c_bigendian=no
 # <termcap.h>: vms/termcap.h, which declares vms/vms_termcap.c's functions
 # (docs/DECISIONS.md D1); screen.c includes it only when configure says so.
 ac_cv_header_termcap_h=yes
+
+# OpenVMS Alpha (V8.4-2L2, VSI C V7.4-002): the staged defines.h, generated from the IA64
+# answers (configure-ia64.cache), is shared by all three architectures.  No full configure
+# was run on the Alpha.  Instead every test program that the IA64 configure run sends to
+# VSI C was compiled or linked on the node with the real compiler qualifiers (ccflags.txt,
+# incl. /FLOAT=IEEE_FLOAT/IEEE_MODE=DENORM_RESULTS), as the compile server does, in one
+# batch job.  The programs were collected by running configure on the host against the IA64
+# answer memo with a recording compiler stub (no node needed).  That run reproduced
+# configure-ia64.cache exactly, with no memo misses; it used this file without the
+# <termcap.h> entry above (the memo predates it, and that entry only adds a #define to the
+# later programs' confdefs.h).  81 distinct programs (92 calls, some repeated):
+#   - 46 compile tests (32 ok, 14 fail): headers, declarations, compiler features.
+#   - 35 link tests (27 ok, 8 fail): the functions (ac_cv_func_*) and ac_cv_lib_*/search.
+#   - no preprocess tests.
+# Result: all 81 give the same verdict on the Alpha as on the IA64 (0 differences).  A short
+# run-time probe (linked with the same qualifiers) agrees with the answers used: long,
+# pointers, size_t, ptrdiff_t and time_t are 32 bits, off_t 64; size_t and time_t unsigned;
+# little-endian (ac_cv_c_bigendian=no above); realloc(p,0) returns NULL; open() of a
+# directory fails with ENOENT; stat() of "file/" fails.  So the one defines.h serves IA64,
+# x86-64 and Alpha.  time_t is unsigned 32-bit: less only stores it, adds to it and compares
+# (get_time() against a start time plus a positive interval), never subtracts or tests < 0.

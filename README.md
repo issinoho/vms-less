@@ -4,7 +4,7 @@
 
 # vms-less
 
-less 710, the pager, for OpenVMS (IA64 and x86-64), built natively with VSI C.
+less 710, the pager, for OpenVMS (IA64, x86-64 and Alpha), built natively with VSI C.
 
 The repository stores only our changes over the signed upstream release:
 - `patches/` holds changes to upstream files, applied in `patches/series` order.
@@ -14,14 +14,30 @@ The repository stores only our changes over the signed upstream release:
 
 ## Status
 
-| Step | IA64 (V8.4-2L3) | x86-64 (E9.2-4) |
-|------|-----------------|-----------------|
-| Configure with VSI C (`tools/vms_configure.sh`) | done | done (same answers) |
-| Build (`tools/build.sh`) | clean | clean |
-| DCL smoke test, 8 checks (`tools/test.sh`) | 8/8 | 8/8 |
-| Interactive test, 16 checks (`tools/ttytest.sh`) | 16/16 | 16/16 |
-| PCSI kit `ISSINOHO <base> LESS V7.10-0E1` (`tools/kit.sh`) | built | built |
-| Install check (`tools/installcheck.sh`): install, smoke 8/8, clean removal | pass | pass |
+| Step | IA64 (V8.4-2L3) | x86-64 (E9.2-4) | Alpha (V8.4-2L2) |
+|------|-----------------|-----------------|------------------|
+| Configure with VSI C (`tools/vms_configure.sh`) | done | done (same answers) | not run: IA64 answers shared, all 81 test programs replayed, 0 differences |
+| Build (`tools/build.sh`) | clean | clean | clean (5 informational messages) |
+| DCL smoke test, 8 checks (`tools/test.sh`) | 8/8 | 8/8 | 8/8 |
+| Interactive test, 16 checks (`tools/ttytest.sh`) | 16/16 | 16/16 | not run (batch only) |
+| PCSI kit `ISSINOHO <base> LESS V7.10-0E<n>` (`tools/kit.sh`) | built (E1) | built (E1) | built (E2, `AXPVMS`) |
+| Install check (`tools/installcheck.sh`): install, smoke 8/8, clean removal | pass | pass | not run |
+
+Alpha: the VSI C V7.4-002 build is the same portable C; the kit is `v710-vms2` (the IA64 and
+x86-64 kits stay on `v710-vms1`). The node can only run batch jobs, so the Alpha was tested
+non-interactively (copy mode, `-F`, `-N`, `-p`, `+/pattern`, LESSOPEN, `--lesskey-src`, a
+2500-line file compared with DIFFERENCES); the interactive pager on Alpha is untested.
+
+## Requirements
+
+OpenVMS IA64 (V8.4-2L1 or later), x86-64 (V9.2 or later) or Alpha (V8.4-2L1 or later). To
+build: VSI C and MMS (or MMK). No other software is needed to run less.
+
+## Roadmap
+
+- Run `tools/ttytest.sh` and the install check on an Alpha with an interactive login.
+- lessecho and lesskey are not built (less reads lesskey source files itself with
+  `--lesskey-src`).
 
 ## Workflow
 
